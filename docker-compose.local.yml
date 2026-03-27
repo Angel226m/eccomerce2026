@@ -1,0 +1,83 @@
+# Docker Compose para desarrollo local — ShopFlow SaaS
+# Sin Nginx — acceso directo a todos los servicios
+# Comando: docker compose -f docker-compose.local.yml up
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: shopflow-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-shopflow}
+      POSTGRES_USER: ${DB_USER:-shopflow}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-shopflow123}
+    ports:
+      - "5432:5432"
+    volumes:
+      - shopflow_pgdata:/var/lib/postgresql/data
+    networks:
+      - shopflow-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-shopflow}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:8-alpine
+    container_name: shopflow-redis
+    command: redis-server --requirepass ${REDIS_PASSWORD:-redis123}
+    ports:
+      - "6379:6379"
+    volumes:
+      - shopflow_redis:/data
+    networks:
+      - shopflow-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redis123}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: shopflow-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - ENV=development
+      - GIN_MODE=debug
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8080
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=${DB_NAME:-shopflow}
+      - DB_USER=${DB_USER:-shopflow}
+      - DB_PASSWORD=${DB_PASSWORD:-shopflow123}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis123}
+      - JWT_SECRET=${JWT_SECRET:-zP9mL2vK8qX5rT7bN1wY4cC0eD3fG6hJ}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-jR4hN9xV2kL6sM5pQ8zT1uW7yA9bC3dE}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-8fE2kL5mN9pQ1sT4vW7zY0bC3eF6hJ9a}
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:5173}
+      - SUPERADMIN_EMAIL=${SUPERADMIN_EMAIL:-admin@shopflow.pe}
+      - SUPERADMIN_PASSWORD=${SUPERADMIN_PASSWORD:-Admin123!}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - shopflow-network
+    volumes:
+      - ./backend/migrations:/app/migrations
+
+volumes:
+  shopflow_pgdata:
+  shopflow_redis:
+
+networks:
+  shopflow-network:
+    driver: bridge

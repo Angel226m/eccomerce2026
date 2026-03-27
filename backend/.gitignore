@@ -1,0 +1,55 @@
+# ============================================================
+# .gitignore - ShopFlow Backend
+# Archivos y directorios excluidos del control de versiones
+# ============================================================
+
+# --- Binarios compilados de Go ---
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+shopflow
+
+# --- Archivos de prueba ---
+*.test
+*.out
+coverage.html
+coverage.txt
+
+# --- Directorios de compilacion ---
+/bin/
+/dist/
+/build/
+/tmp/
+
+# --- Dependencias (vendor opcional) ---
+/vendor/
+
+# --- Variables de entorno (contienen secretos) ---
+.env
+.env.local
+.env.*.local
+
+# --- Archivos de IDEs y editores ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- Archivos de depuracion de Go ---
+__debug_bin*
+debug
+*.pprof
+
+# --- Archivos de log ---
+*.log
+logs/
+
+# --- Archivos temporales del sistema operativo ---
+.DS_Store
+Desktop.ini
+$RECYCLE.BIN/
